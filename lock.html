@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lock recipes</title>
+<style>body{font:18px/1.5 -apple-system,sans-serif;max-width:480px;margin:30px auto;padding:0 20px}input,button{font:inherit;display:block;margin:12px 0;width:100%}</style></head><body>
+<h1>Lock your recipes</h1>
+<p>Choose your recipes.json file and a password of at least 12 characters. This runs on your device and sends nothing anywhere.</p>
+<input type="file" id="f"><input type="password" id="p" placeholder="Password"><input type="password" id="q" placeholder="Password again">
+<button id="b">Make locked file</button><p id="m"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sjcl/1.0.8/sjcl.min.js"></script>
+<script>
+function $(i){return document.getElementById(i)}
+$('b').onclick=function(){
+  var f=$('f').files[0],p=$('p').value;
+  if(!f||p.length<12||p!==$('q').value){$('m').textContent='Pick the file and type the same password twice (12 characters or more).';return}
+  var r=new FileReader();
+  r.onload=function(){
+    try{JSON.parse(r.result)}catch(e){$('m').textContent='That file has a formatting mistake, so nothing was made.';return}
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([sjcl.encrypt(p,r.result,{iter:10000,ks:256})],{type:'application/json'}));
+    a.download='recipes.locked.json';a.textContent='Download recipes.locked.json';
+    $('m').innerHTML='';$('m').appendChild(a);
+  };
+  r.readAsText(f);
+};
+</script></body></html>
