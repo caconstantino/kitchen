@@ -142,7 +142,7 @@ get('recipes.locked.json',function(box){
   b.onclick=function(){if(!unlock(box,i.value))msg.textContent='That password did not work. Try again.'};
 },function(){get('recipes.json',ready,fail)});
 
-var IDLE=10*1000,last=Date.now(),photos=[],shown=0,asked=0,changed=0;
+var IDLE=10*60*1000,last=Date.now(),photos=[],shown=0,asked=0,changed=0;
 function weather(){
   var x=new XMLHttpRequest();
   x.open('GET','https://api.open-meteo.com/v1/forecast?latitude=43.90&longitude=-78.86&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FToronto');
