@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+<meta name="robots" content="noindex">
+<title>Kitchen recipes</title>
+<style>
+body{margin:0;background:#f3f6f2;color:#17261d;font:20px/1.45 -apple-system,sans-serif}
+header{background:#1f4d36;color:#fff;padding:28px 24px 14px;display:flex;justify-content:space-between;align-items:center}
+h1{font:28px/1.2 Georgia,serif;margin:0}
+#clock{font-size:32px;margin-left:16px;white-space:nowrap}
+main{padding:18px 24px 90px}
+button{font:inherit;color:inherit;background:#fff;border:1px solid #b9c8bd;border-radius:8px;padding:12px 16px;cursor:pointer}
+.card,.ing,.step{display:block;width:100%;box-sizing:border-box;text-align:left;margin-bottom:10px}
+.card b{display:block;font:22px/1.3 Georgia,serif}
+.small{font-size:16px;color:#526458}
+.ing.done{text-decoration:line-through;color:#7b887f;background:#e3ebe4}
+.step.now{border:4px solid #d99a06;background:#fff7dc;font-size:24px}
+h2{font:22px Georgia,serif}
+.cols{display:flex;flex-wrap:wrap;align-items:flex-start}
+.left{flex:1 1 280px;margin-right:20px}
+.right{flex:2 1 400px}
+nav{position:fixed;left:0;right:0;bottom:0;padding:10px 24px;background:#1f4d36;display:none}
+nav button{width:48%}
+#next{float:right}
+</style></head><body>
+<header><h1 id="title">Recipes</h1><div id="clock"></div></header>
+<main id="main">Loading recipes…</main>
+<nav id="nav"><button id="prev">Previous step</button><button id="next">Next step</button></nav>
+<script>
+var recipes=[],state={},open=null;
+try{state=JSON.parse(localStorage.getItem('kitchen'))||{}}catch(e){}
+function save(){try{localStorage.setItem('kitchen',JSON.stringify(state))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function el(tag,cls,text,parent){var n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;if(parent)parent.appendChild(n);return n}
+function info(r){var a=[];if(r.time_min)a.push(r.time_min+' min');if(r.calories)a.push(r.calories+' Cal');if(r.protein_g)a.push(r.protein_g+' g protein');return a.join(', ')}
+function menu(){
+  open=null;$('title').textContent='Recipes';$('nav').style.display='none';
+  var m=$('main');m.innerHTML='';
+  recipes.forEach(function(r){
+    var b=el('button','card','',m);el('b','',r.title,b);el('span','small',info(r),b);
+    b.onclick=function(){show(r)};
+  });
+  window.scrollTo(0,0);
+}
+function mark(scroll){
+  var s=state[open.id],steps=document.querySelectorAll('.step');
+  for(var i=0;i<steps.length;i++)steps[i].className=i===s.step?'step now':'step';
+  if(scroll)steps[s.step].scrollIntoView();
+  save();
+}
+function show(r){
+  open=r;var s=state[r.id]=state[r.id]||{done:{},step:0};
+  $('title').textContent=r.title;$('nav').style.display='block';
+  var m=$('main');m.innerHTML='';
+  el('button','','All recipes',m).onclick=menu;
+  el('button','','Start over',m).onclick=function(){delete state[r.id];show(r)};
+  el('p','small',info(r),m);
+  (r.options||[]).forEach(function(o){el('p','small',o,m)});
+  var cols=el('div','cols','',m),left=el('div','left','',cols),right=el('div','right','',cols);
+  el('h2','','Ingredients (2 servings)',left);
+  r.ingredients.forEach(function(t,i){
+    var b=el('button',s.done[i]?'ing done':'ing',t,left);
+    b.onclick=function(){s.done[i]=!s.done[i];b.className=s.done[i]?'ing done':'ing';save()};
+  });
+  if(r.pantry_not_included)el('p','small','From your pantry: '+r.pantry_not_included,left);
+  if(r.allergens)el('p','small','Allergens: '+r.allergens,left);
+  el('h2','','Steps',right);
+  r.instructions.forEach(function(x,i){
+    var b=el('button','step','',right);
+    el('b','',x.step+'. '+x.title,b);el('div','',x.text.replace(/\*\*/g,''),b);
+    b.onclick=function(){s.step=i;mark(false)};
+  });
+  el('p','small','Safe inside temperatures: ground beef or pork 71°C (160°F), poultry pieces 74°C (165°F), fish 70°C (158°F), beef steak at least 63°C (145°F).',right);
+  window.scrollTo(0,0);mark(false);
+}
+function move(d){var s=state[open.id];s.step=Math.max(0,Math.min(open.instructions.length-1,s.step+d));mark(true)}
+$('prev').onclick=function(){move(-1)};
+$('next').onclick=function(){move(1)};
+function tick(){var d=new Date(),m=d.getMinutes();$('clock').textContent=((d.getHours()%12)||12)+':'+(m<10?'0':'')+m}
+tick();setInterval(tick,5000);
+var x=new XMLHttpRequest();
+x.open('GET','recipes.json?v='+Date.now());
+x.onload=function(){try{recipes=JSON.parse(x.responseText);menu()}catch(e){$('main').textContent='Could not read recipes.json. Check that it was uploaded completely.'}};
+x.onerror=function(){$('main').textContent='Could not load recipes. Check the Wi-Fi and refresh.'};
+x.send();
+</script></body></html>
